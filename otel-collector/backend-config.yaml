@@ -1,0 +1,22 @@
+receivers:
+  syslog:
+    tcp:
+      listen_address: "0.0.0.0:54527"
+    protocol: rfc5424
+
+processors:
+  batch:
+
+exporters:
+  debug:
+    verbosity: detailed
+
+service:
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    logs:
+      receivers: [syslog]
+      processors: [batch]
+      exporters: [debug]

@@ -1,0 +1,29 @@
+services:
+  nginx:
+    image: nginx:1.27
+    container_name: nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./logs:/var/log/nginx-otel
+
+  otel-agent:
+    image: otel/opentelemetry-collector-contrib:0.119.0
+    container_name: otel-agent
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector/agent-config.yaml:/etc/otelcol/config.yaml:ro
+      - ./logs:/var/log/nginx-otel:ro
+    depends_on:
+      - nginx
+      - otel-backend
+
+  otel-backend:
+    image: otel/opentelemetry-collector-contrib:0.119.0
+    container_name: otel-backend
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector/backend-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "54527:54527"

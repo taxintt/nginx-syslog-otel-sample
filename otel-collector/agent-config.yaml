@@ -1,0 +1,52 @@
+receivers:
+  filelog:
+    include: [/var/log/nginx-otel/access.log]
+    start_at: beginning
+    include_file_name: false
+    include_file_path: true
+    operators:
+      # syslog exporter reads the RFC5424 MSG part from attributes["message"]
+      # (not from body), so copy the raw log line into that attribute.
+      - type: copy
+        from: body
+        to: attributes.message
+
+processors:
+  batch:
+    send_batch_size: 10
+    timeout: 2s
+
+  # syslog exporter reads hostname/appname from log attributes.
+  # set them explicitly so downstream receivers see consistent values.
+  attributes:
+    actions:
+      - key: appname
+        value: nginx
+        action: insert
+      - key: hostname
+        value: nginx-agent
+        action: insert
+
+exporters:
+  syslog:
+    endpoint: otel-backend
+    port: 54527
+    network: tcp
+    protocol: rfc5424
+    # syslog exporter defaults to TLS; backend listens plaintext so disable it.
+    tls:
+      insecure: true
+
+  # handy while developing: dump what the agent is about to send
+  debug:
+    verbosity: basic
+
+service:
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    logs:
+      receivers: [filelog]
+      processors: [attributes, batch]
+      exporters: [syslog, debug]
